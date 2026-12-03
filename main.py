@@ -24,13 +24,27 @@ ENTRY_TEXT = (
 )
 
 
-def main() -> None:
-    text = ENTRY_TEXT
+def validate(text: str) -> None:
+    """Self-check the plan against the brief before writing it out."""
     assert 1 <= len(text) <= 1000, f"entry is {len(text)} chars, gate needs 1-1000"
     assert text.strip(), "entry must not be only whitespace"
+    days = [line for line in text.split("\n") if line.startswith("Day ")]
+    assert len(days) == 7, f"plan needs 7 days, found {len(days)}"
+    for line in days:
+        assert "gaze" in line and "breath" in line, f"day missing gaze/breath: {line[:40]}"
+        assert " 4m:" in line or " 5m:" in line, f"day missing minute budget: {line[:40]}"
+    for unsafe in ("neck circle", "bounce", "force", "pull your head"):
+        assert unsafe not in text.lower(), f"unsafe wording present: {unsafe}"
+
+
+def main() -> None:
+    text = ENTRY_TEXT
+    validate(text)
     os.makedirs("/output", exist_ok=True)
     with open("/output/entry.txt", "w", encoding="utf-8", newline="") as f:
         f.write(text)
+    with open("/output/entry.txt", encoding="utf-8", newline="") as f:
+        assert f.read() == text, "written entry does not match the plan"
     print(f"wrote /output/entry.txt ({len(text)} chars)")
 
 
